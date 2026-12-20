@@ -13,3 +13,6 @@
 ses-programi/ses/*
 !ses-programi/ses/BURAYA_KAYDINI_KOY.txt
 __pycache__/
+
+# AIficant hazır cümleleri (senin sesinle üretilmiş)
+!sesler/*.mp3

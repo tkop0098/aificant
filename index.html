@@ -92,6 +92,7 @@ select{border:1px solid var(--line);border-radius:12px;padding:0 10px;background
     <select id="voice"><option value="mine">Benim sesim (bilgisayarımdaki ses programı)</option><option value="browser">Tarayıcının Türkçe sesi</option></select>
     <div class="note" id="myvoice">Ses programı aranıyor…</div></div>
   <div class="f"><label for="rate">Konuşma hızı (tarayıcı sesi) <output id="rateO">1.0</output></label><input type="range" id="rate" min="0.7" max="1.5" step="0.05" value="1"></div>
+  <div class="f tg"><label for="vp">Hazır cümleler benim sesimle</label><input type="checkbox" id="vp" checked></div>
   <div class="f tg"><label for="auto">Cevapları sesli oku</label><input type="checkbox" id="auto" checked></div>
   <div class="f"><label for="model">Düşünme modeli (Ollama)</label><input id="model" class="tx" placeholder="gemma3:4b"><small id="brainN"></small></div>
   <div class="dr"><button type="button" id="clr">Sohbeti temizle</button><button type="button" id="close" style="background:var(--acc);color:#fff">Tamam</button></div>
@@ -110,7 +111,12 @@ select{border:1px solid var(--line);border-radius:12px;padding:0 10px;background
 <script>
 {
 const $=i=>document.getElementById(i);
-const st={voice:'mine',rate:1,auto:true,model:'gemma3:4b'};
+const st={voice:'mine',rate:1,auto:true,model:'gemma3:4b',vp:true};
+const VPK=['selam','dusun1','dusun2','dusun3','anlamadim','sorun','gorusuruz','dinliyorum','rica'];
+const VPT={gorusuruz:'Görüşürüz, kendine iyi bak!',rica:'Rica ederim, ne zaman istersen buradayım!'};
+let vpAudio=null,greeted=false;
+function vp(k){return new Promise(res=>{if(!st.vp||!VPK.includes(k)){res(false);return}try{if(vpAudio)vpAudio.pause();vpAudio=new Audio('sesler/'+k+'.mp3');vpAudio.onended=vpAudio.onerror=()=>res(true);vpAudio.play().catch(()=>res(false))}catch(e){res(false)}})}
+function vpStop(){if(vpAudio){vpAudio.pause();vpAudio=null}}
 const OLLAMA='http://localhost:11434',VOICE='http://127.0.0.1:8765';
 let hist=[],state='idle',ctrl=null,heard='',local=null,brain=null,rec=null,sayId=0;
 const SYS=`Senin adın AIficant. Kullanıcının kişisel, sesli yapay zeka asistanısın. Varsayılan dilin Türkçe; kullanıcı başka dilde yazarsa o dilde cevap ver.
@@ -160,8 +166,11 @@ async function ask(text){
   text=(text||'').trim();if(!text||state==='thinking')return;
   stopVoice();$('q').value='';fit();
   hist.push({role:'user',content:text});render();
+  const quick=/^(görüşürüz|hoşça ?kal|bay ?bay|iyi geceler)\b/i.test(text)?'gorusuruz':/^(teşekkür(ler| ederim)?|sağ ?ol|eyvallah|çok sağ ?ol)\b/i.test(text)?'rica':null;
+  if(quick&&st.vp){hist.push({role:'assistant',content:VPT[quick]});render();save();setState('speaking');await vp(quick);setState('idle');return}
   const m={role:'assistant',content:''};hist.push(m);const el=bubble(m);log.appendChild(el);log.scrollTop=log.scrollHeight;
-  setState('thinking');ctrl=new AbortController();
+  setState('thinking');ctrl=new AbortController();let failed=false;
+  const filler=hist.length>2&&Math.random()<.4?vp(['dusun1','dusun2','dusun3'][Math.random()*3|0]):Promise.resolve();
   try{
     const msgs=[{role:'system',content:SYS},...hist.slice(-21,-1).map(x=>({role:x.role,content:x.content}))];
     const r=await fetch(OLLAMA+'/api/chat',{method:'POST',signal:ctrl.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({model:st.model,messages:msgs,stream:true})});
@@ -171,11 +180,13 @@ async function ask(text){
       while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line)continue;
         const j=JSON.parse(line);if(j.message&&j.message.content){out+=j.message.content;el.firstChild.textContent=out;log.scrollTop=log.scrollHeight}}}
     m.content=out.trim()||'…'}
-  catch(e){m.content=e&&e.name==='AbortError'?(el.firstChild.textContent||'(durduruldu)')
+  catch(e){failed=!(e&&e.name==='AbortError');m.content=e&&e.name==='AbortError'?(el.firstChild.textContent||'(durduruldu)')
     :e&&e.message==='model'?`"${st.model}" modeli bilgisayarında yok. Komut satırında "ollama pull ${st.model}" çalıştır.`
     :'Düşünme programına (Ollama) bağlanamadım. Bilgisayarında açık mı? Yardım için sağ üstteki ? simgesine bak.';
     if(!(e&&e.name==='AbortError'))checkBrain()}
-  ctrl=null;render();save();if(st.auto&&m.content)speak(m.content);else setState('idle')}
+  ctrl=null;render();save();await filler;
+  if(failed&&st.vp){setState('speaking');await vp('sorun');setState('idle');return}
+  if(st.auto&&m.content)speak(m.content);else setState('idle')}
 // ---------- voice ----------
 async function vcall(path,body){const r=await fetch(VOICE+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{signal:AbortSignal.timeout(2500)});return r.json()}
 async function checkLocal(){try{local=await vcall('/status')}catch(e){local=null}notes()}
@@ -190,7 +201,7 @@ async function speak(t){const id=++sayId;
   if(!('speechSynthesis' in window)){setState('idle');return}
   setState('speaking');const u=new SpeechSynthesisUtterance(t.slice(0,3000));u.lang='tr-TR';u.rate=st.rate;const v=trVoice();if(v)u.voice=v;
   u.onend=u.onerror=()=>{if(id===sayId&&state==='speaking')setState('idle')};speechSynthesis.cancel();speechSynthesis.speak(u)}
-function stopVoice(){sayId++;if('speechSynthesis' in window)speechSynthesis.cancel();if(local)vcall('/stop',{}).catch(()=>{})}
+function stopVoice(){sayId++;vpStop();if('speechSynthesis' in window)speechSynthesis.cancel();if(local)vcall('/stop',{}).catch(()=>{})}
 // ---------- input ----------
 const q=$('q');function fit(){q.style.height='auto';q.style.height=Math.min(q.scrollHeight,140)+'px'}
 q.addEventListener('input',fit);
@@ -205,17 +216,18 @@ function listen(){if(!SR)return;if(state==='listening'){rec&&rec.stop();return}
   rec.onstart=()=>setState('listening');
   rec.onresult=e=>{let fin='',tmp='';for(const r of e.results)(r.isFinal?(fin+=r[0].transcript):(tmp+=r[0].transcript));heard=fin;q.value=(fin+' '+tmp).trim();fit()};
   rec.onerror=e=>{if(e.error==='not-allowed'){$('mic').hidden=true}};
-  rec.onend=()=>{if(state!=='listening')return;setState('idle');const t=(heard||q.value).trim();heard='';if(t)ask(t)};
+  rec.onend=()=>{if(state!=='listening')return;setState('idle');const t=(heard||q.value).trim();heard='';if(t)ask(t);else vp('anlamadim')};
   try{rec.start()}catch(e){setState('idle')}}
 $('mic').onclick=listen;cv.onclick=listen;
 // ---------- settings & help ----------
 const dlg=$('dlg');
-$('setB').onclick=()=>{checkLocal();checkBrain();$('voice').value=st.voice;$('rate').value=st.rate;$('rateO').textContent=(+st.rate).toFixed(2);$('auto').checked=st.auto;$('model').value=st.model;dlg.showModal()};
+$('setB').onclick=()=>{checkLocal();checkBrain();$('voice').value=st.voice;$('rate').value=st.rate;$('rateO').textContent=(+st.rate).toFixed(2);$('auto').checked=st.auto;$('vp').checked=st.vp;$('model').value=st.model;dlg.showModal()};
 $('close').onclick=()=>dlg.close();
 $('helpB').onclick=()=>{checkLocal();checkBrain();$('help').showModal()};$('helpX').onclick=()=>$('help').close();
 $('voice').onchange=e=>{st.voice=e.target.value;save();speak('Merhaba, ben AIficant. Sesim böyle.')};
 $('rate').oninput=e=>{st.rate=+e.target.value;$('rateO').textContent=st.rate.toFixed(2);save()};
 $('auto').onchange=e=>{st.auto=e.target.checked;save()};
+$('vp').onchange=e=>{st.vp=e.target.checked;save();if(st.vp)vp('selam')};
 $('model').onchange=e=>{st.model=e.target.value.trim()||'gemma3:4b';save();checkBrain()};
 $('clr').onclick=()=>{hist=[];render();save();dlg.close()};
 function notes(){
@@ -226,6 +238,7 @@ function notes(){
 function save(){try{localStorage.setItem('aificant',JSON.stringify({st,hist:hist.slice(-40)}))}catch(e){}}
 let s0=null;try{s0=JSON.parse(localStorage.getItem('aificant'))}catch(e){}
 if(s0){Object.assign(st,s0.st||{});if(Array.isArray(s0.hist))hist=s0.hist.filter(m=>m&&m.content)}
+addEventListener('pointerdown',function g(e){if(greeted)return;greeted=true;removeEventListener('pointerdown',g,true);if(e.target.closest('#mic,#orb,#send,dialog'))return;vp('selam')},true);
 render();setState('idle');checkLocal();checkBrain().then(()=>{if(brain&&!brain.ok&&!hist.length)$('help').showModal()});
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
