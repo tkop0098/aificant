@@ -58,6 +58,10 @@ dialog h2{margin:0 0 14px;font-size:22px}
 .f small{color:var(--mute);font-size:13px}
 .tx{font:inherit;font-size:16px;min-height:44px;width:100%;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--card);color:var(--ink)}
 #help p,#help li{font-size:15px}#help ol{padding-left:20px;display:grid;gap:8px}#help code{background:var(--card);padding:1px 6px;border-radius:6px}#help a{color:var(--acc)}
+.go{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:999px;background:var(--acc);color:#fff;font-weight:600;font-size:14px;text-decoration:none;white-space:nowrap}
+@media(max-width:440px){#status{display:none}header{justify-content:space-between}h1{flex:1}}
+.go.big{display:flex;justify-content:center;min-height:52px;font-size:17px;margin:16px 0 12px}
+#goD p{font-size:15px;margin:0}
 select,input[type=range]{font:inherit;font-size:16px;min-height:44px;width:100%;accent-color:var(--acc)}
 select{border:1px solid var(--line);border-radius:12px;padding:0 10px;background:var(--card);color:var(--ink)}
 .tg{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}
@@ -71,6 +75,7 @@ select{border:1px solid var(--line);border-radius:12px;padding:0 10px;background
 <header>
   <h1>AI<b>ficant</b></h1>
   <span id="status">Hazır</span>
+  <a class="go" href="https://claude.ai/artifact/5rBQNPrBpFSyv2cdMsER3w" target="_blank" rel="noopener">Claude ile aç</a>
   <button class="ic" id="helpB" aria-label="Kurulum yardımı"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/></svg></button>
   <button class="ic" id="setB" aria-label="Ayarlar"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
 </header>
@@ -96,6 +101,12 @@ select{border:1px solid var(--line);border-radius:12px;padding:0 10px;background
   <div class="f tg"><label for="auto">Cevapları sesli oku</label><input type="checkbox" id="auto" checked></div>
   <div class="f"><label for="model">Düşünme modeli (Ollama)</label><input id="model" class="tx" placeholder="gemma3:4b"><small id="brainN"></small></div>
   <div class="dr"><button type="button" id="clr">Sohbeti temizle</button><button type="button" id="close" style="background:var(--acc);color:#fff">Tamam</button></div>
+</dialog>
+<dialog id="goD">
+  <h2>AIficant'ı Claude ile aç</h2>
+  <p>Bu cihazda AIficant'ın düşünme programı yok. En akıllı ve kolay sürüm Claude'da çalışıyor: aç ve konuşmaya başla.</p>
+  <a class="go big" href="https://claude.ai/artifact/5rBQNPrBpFSyv2cdMsER3w" target="_blank" rel="noopener">AIficant'ı Claude ile aç</a>
+  <div class="dr"><button type="button" id="goHelp">Bilgisayara kurulum</button><button type="button" id="goX">Burada kal</button></div>
 </dialog>
 <dialog id="help">
   <h2>Kurulum</h2>
@@ -182,8 +193,8 @@ async function ask(text){
     m.content=out.trim()||'…'}
   catch(e){failed=!(e&&e.name==='AbortError');m.content=e&&e.name==='AbortError'?(el.firstChild.textContent||'(durduruldu)')
     :e&&e.message==='model'?`"${st.model}" modeli bilgisayarında yok. Komut satırında "ollama pull ${st.model}" çalıştır.`
-    :'Düşünme programına (Ollama) bağlanamadım. Bilgisayarında açık mı? Yardım için sağ üstteki ? simgesine bak.';
-    if(!(e&&e.name==='AbortError'))checkBrain()}
+    :'Bu cihazda düşünme programı yok. Yukarıdaki "Claude ile aç" düğmesiyle çalışan AIficant\'ı aç.';
+    if(!(e&&e.name==='AbortError'))checkBrain().then(()=>{if(brain&&!brain.ok)$('goD').showModal()})}
   ctrl=null;render();save();await filler;
   if(failed&&st.vp){setState('speaking');await vp('sorun');setState('idle');return}
   if(st.auto&&m.content)speak(m.content);else setState('idle')}
@@ -239,7 +250,8 @@ function save(){try{localStorage.setItem('aificant',JSON.stringify({st,hist:hist
 let s0=null;try{s0=JSON.parse(localStorage.getItem('aificant'))}catch(e){}
 if(s0){Object.assign(st,s0.st||{});if(Array.isArray(s0.hist))hist=s0.hist.filter(m=>m&&m.content)}
 addEventListener('pointerdown',function g(e){if(greeted)return;greeted=true;removeEventListener('pointerdown',g,true);if(e.target.closest('#mic,#orb,#send,dialog'))return;vp('selam')},true);
-render();setState('idle');checkLocal();checkBrain().then(()=>{if(brain&&!brain.ok&&!hist.length)$('help').showModal()});
+render();setState('idle');checkLocal();checkBrain().then(()=>{if(brain&&!brain.ok)$('goD').showModal()});
+$('goX').onclick=()=>$('goD').close();$('goHelp').onclick=()=>{$('goD').close();$('help').showModal()};
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
