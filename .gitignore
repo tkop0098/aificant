@@ -1,0 +1,15 @@
+# Ses kayıtları asla depoya girmez: sesin klonlanabilir.
+*.m4a
+*.mp3
+*.wav
+*.aac
+*.ogg
+*.opus
+*.flac
+*.webm
+*.wma
+*.amr
+*.3gp
+ses-programi/ses/*
+!ses-programi/ses/BURAYA_KAYDINI_KOY.txt
+__pycache__/

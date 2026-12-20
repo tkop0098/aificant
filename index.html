@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AIficant</title>
+<meta name="description" content="AIficant: bilgisayarında ücretsiz çalışan, senin sesinle konuşan yapay zeka asistanı.">
+<meta name="theme-color" content="#ff5b1f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c0e13);--ink:light-dark(#12141a,#eef0f5);--mute:light-dark(#646b7a,#9aa1b2);--card:light-dark(#f2f3f6,#181b23);--line:light-dark(#e3e5ea,#262a35);--acc:#ff5b1f;--acc2:#ffb21f;--me:light-dark(#12141a,#eef0f5);--meink:light-dark(#fff,#0c0e13)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Sora,system-ui,sans-serif;display:grid;grid-template-rows:auto 1fr auto;overflow:hidden}
+header{display:flex;align-items:center;gap:12px;padding:max(12px,env(safe-area-inset-top)) 16px 8px;max-width:1240px;width:100%;margin:0 auto}
+h1{font-size:24px;line-height:1.05;margin:0;font-weight:700;letter-spacing:-.02em}
+h1 b{color:var(--acc)}
+#status{color:var(--mute);font-size:14px;flex:1}
+main{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(160px,38%) minmax(0,1fr);max-width:1240px;width:100%;margin:0 auto;padding:0 16px;overflow:hidden}
+@media(min-width:900px){main{grid-template-columns:minmax(0,5fr) minmax(0,6fr);grid-template-rows:minmax(0,1fr);gap:24px}}
+.orbw{position:relative;display:grid;place-items:center}
+#orb{width:100%;height:100%;display:block;cursor:pointer}
+.hint{position:absolute;bottom:6px;left:0;right:0;text-align:center;color:var(--mute);font-size:14px}
+#log{overflow-y:auto;padding:8px 2px 16px;display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth}
+.m{max-width:88%;padding:12px 16px;border-radius:20px;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+.u{align-self:flex-end;background:var(--me);color:var(--meink);border-bottom-right-radius:6px}
+.a{align-self:flex-start;background:var(--card);border-bottom-left-radius:6px}
+.a .src{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:13px;white-space:normal}
+.a .src a{color:var(--acc);text-decoration:none;border:1px solid var(--line);border-radius:99px;padding:2px 10px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.a .act{margin-top:6px;display:flex;gap:6px}
+.a .act button{min-height:32px;font-size:13px;padding:0 12px;background:transparent;border:1px solid var(--line);color:var(--mute)}
+.empty{margin:auto;text-align:center;color:var(--mute);max-width:34em;display:grid;gap:12px;justify-items:center}
+.empty p{margin:0}
+.sugs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.sugs button{background:var(--card);color:var(--ink);font-weight:400;font-size:15px}
+footer{padding:8px 16px max(12px,env(safe-area-inset-bottom));max-width:1240px;width:100%;margin:0 auto}
+form{display:flex;gap:8px;align-items:flex-end;background:var(--card);border:1px solid var(--line);border-radius:28px;padding:6px}
+textarea{flex:1;resize:none;font:inherit;font-size:16px;line-height:1.4;border:0;background:transparent;color:var(--ink);padding:11px 10px;max-height:140px;outline:none}
+textarea::placeholder{color:var(--mute)}
+button{font:inherit;font-weight:600;font-size:15px;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button[hidden]{display:none}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+.ic{width:44px;padding:0;flex:none}
+.ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#send{background:var(--acc);color:#fff}
+#mic.on{background:var(--acc);color:#fff}
+#stop{background:var(--ink);color:var(--bg)}
+dialog{border:0;border-radius:24px;padding:20px;background:var(--bg);color:var(--ink);width:min(440px,calc(100% - 24px));box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h2{margin:0 0 14px;font-size:22px}
+.f{display:grid;gap:6px;margin-bottom:14px}
+.f label,.f span{font-weight:600;font-size:15px}
+.f small{color:var(--mute);font-size:13px}
+.tx{font:inherit;font-size:16px;min-height:44px;width:100%;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--card);color:var(--ink)}
+#help p,#help li{font-size:15px}#help ol{padding-left:20px;display:grid;gap:8px}#help code{background:var(--card);padding:1px 6px;border-radius:6px}#help a{color:var(--acc)}
+select,input[type=range]{font:inherit;font-size:16px;min-height:44px;width:100%;accent-color:var(--acc)}
+select{border:1px solid var(--line);border-radius:12px;padding:0 10px;background:var(--card);color:var(--ink)}
+.tg{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}
+.tg input{width:22px;height:22px;accent-color:var(--acc)}
+.dr{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;margin-top:6px}
+.note{background:var(--card);border-radius:14px;padding:10px 12px;font-size:14px;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>AI<b>ficant</b></h1>
+  <span id="status">Hazır</span>
+  <button class="ic" id="helpB" aria-label="Kurulum yardımı"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/></svg></button>
+  <button class="ic" id="setB" aria-label="Ayarlar"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+</header>
+<main>
+  <div class="orbw"><canvas id="orb" aria-label="AIficant"></canvas><div class="hint" id="hint"></div></div>
+  <section id="log" aria-live="polite"></section>
+</main>
+<footer>
+  <form id="f" autocomplete="off">
+    <button type="button" class="ic" id="mic" aria-label="Sesle sor" hidden><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <textarea id="q" rows="1" placeholder="AIficant'a bir şey sor…" aria-label="Mesaj" maxlength="4000"></textarea>
+    <button type="button" class="ic" id="stop" aria-label="Durdur" hidden><svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor"/></svg></button>
+    <button class="ic" id="send" aria-label="Gönder"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+  </form>
+</footer>
+<dialog id="dlg">
+  <h2>Ayarlar</h2>
+  <div class="f"><label for="voice">Ses</label>
+    <select id="voice"><option value="mine">Benim sesim (bilgisayarımdaki ses programı)</option><option value="browser">Tarayıcının Türkçe sesi</option></select>
+    <div class="note" id="myvoice">Ses programı aranıyor…</div></div>
+  <div class="f"><label for="rate">Konuşma hızı (tarayıcı sesi) <output id="rateO">1.0</output></label><input type="range" id="rate" min="0.7" max="1.5" step="0.05" value="1"></div>
+  <div class="f tg"><label for="auto">Cevapları sesli oku</label><input type="checkbox" id="auto" checked></div>
+  <div class="f"><label for="model">Düşünme modeli (Ollama)</label><input id="model" class="tx" placeholder="gemma3:4b"><small id="brainN"></small></div>
+  <div class="dr"><button type="button" id="clr">Sohbeti temizle</button><button type="button" id="close" style="background:var(--acc);color:#fff">Tamam</button></div>
+</dialog>
+<dialog id="help">
+  <h2>Kurulum</h2>
+  <p>AIficant tamamen bilgisayarında ve ücretsiz çalışır. İki küçük program gerekir:</p>
+  <ol>
+    <li><b>Ses programı</b> (senin sesin): GitHub sayfasındaki <code>ses-programi</code> klasörünü indir, ses kaydını <code>ses</code> klasörüne koy, <code>kur.bat</code>'a çift tıkla. Sonra <code>baslat.bat</code> ile aç.</li>
+    <li><b>Ollama</b> (düşünme): kurulum sırasında <code>kur.bat</code> seni yönlendirir; ya da <a href="https://ollama.com/download" target="_blank" rel="noopener">ollama.com</a>'dan kur ve <code>ollama pull gemma3:4b</code> çalıştır.</li>
+  </ol>
+  <p class="note" id="helpN"></p>
+  <p>Tarayıcı “yerel ağdaki cihazlara erişim” izni sorarsa <b>İzin ver</b> de: bu, sayfanın kendi bilgisayarındaki programlara bağlanmasıdır.</p>
+  <div class="dr"><span></span><button type="button" id="helpX" style="background:var(--acc);color:#fff">Tamam</button></div>
+</dialog>
+<script>
+{
+const $=i=>document.getElementById(i);
+const st={voice:'mine',rate:1,auto:true,model:'gemma3:4b'};
+const OLLAMA='http://localhost:11434',VOICE='http://127.0.0.1:8765';
+let hist=[],state='idle',ctrl=null,heard='',local=null,brain=null,rec=null,sayId=0;
+const SYS=`Senin adın AIficant. Kullanıcının kişisel, sesli yapay zeka asistanısın. Varsayılan dilin Türkçe; kullanıcı başka dilde yazarsa o dilde cevap ver.
+Gerçekten yardımcı ol: soruları doğru ve net cevapla, gerektiğinde adım adım anlat, fikir ver, yazı yaz, hesap yap. Bilmediğin şeyi uydurma; emin değilsen söyle.
+Cevapların sesli okunacağı için düz metin yaz: markdown, başlık, tablo, emoji kullanma. Sohbet ederken kısa ve doğal ol (1-3 cümle); kullanıcı ayrıntı isterse uzun anlat.
+Sıcak, samimi ve özgüvenli bir tonun var.`;
+// ---------- orb ----------
+const cv=$('orb'),cx=cv.getContext('2d');let W=0,H=0,level=0,lvT=0;
+const ro=new ResizeObserver(()=>{const d=devicePixelRatio||1,r=cv.getBoundingClientRect();W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0)});ro.observe(cv);
+const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+function draw(t){
+  const R=Math.min(W,H)*.32;if(!R){requestAnimationFrame(draw);return}
+  lvT=state==='speaking'?.35+.65*Math.abs(Math.sin(t/110)*Math.sin(t/47)):state==='listening'?.25+.3*Math.abs(Math.sin(t/160)):state==='thinking'?.18:.06;
+  level+=(lvT-level)*.15;cx.clearRect(0,0,W,H);
+  const x=W/2,y=H/2,sp=motion?t/1000:0;
+  for(let L=3;L>=0;L--){
+    const k=L/3,amp=R*(.05+level*.22)*(1-k*.35),rr=R*(1+k*.18+level*.12*k);
+    cx.beginPath();
+    for(let i=0;i<=72;i++){const a=i/72*Math.PI*2;
+      const n=Math.sin(a*3+sp*(1.3+L*.4))*.5+Math.sin(a*5-sp*(state==='thinking'?3:1.7)+L)*.3+Math.sin(a*2+sp*.9)*.2;
+      const r=rr+n*amp;const px=x+Math.cos(a)*r,py=y+Math.sin(a)*r;i?cx.lineTo(px,py):cx.moveTo(px,py)}
+    cx.closePath();
+    if(L===0){const g=cx.createRadialGradient(x-R*.3,y-R*.35,R*.1,x,y,R*1.15);g.addColorStop(0,'#ffd36b');g.addColorStop(.45,'#ff8a2b');g.addColorStop(1,'#ff3d1f');cx.fillStyle=g;cx.globalAlpha=1}
+    else{cx.fillStyle='#ff5b1f';cx.globalAlpha=.10+.05*(3-L)}
+    cx.fill()}
+  cx.globalAlpha=1;requestAnimationFrame(draw)}
+requestAnimationFrame(draw);
+// ---------- state ----------
+const LBL={idle:'Hazır',listening:'Dinliyor…',thinking:'Düşünüyor…',speaking:'Konuşuyor…'};
+function setState(s){state=s;$('status').textContent=LBL[s];$('stop').hidden=!(s==='thinking'||s==='speaking');$('send').hidden=!$('stop').hidden;
+  $('hint').textContent=s==='idle'&&SR?'Küreye dokun ve konuş':'';$('mic').classList.toggle('on',s==='listening')}
+// ---------- log ----------
+const log=$('log');
+const SUG=['Bugün bana ne önerirsin?','Bana kısa bir hikaye anlat','Yapay zeka nasıl çalışır, basitçe anlat','İngilizce pratik yapalım'];
+function render(){
+  if(!hist.length){log.innerHTML=`<div class="empty"><p>Merhaba! Ben AIficant. Yaz ya da konuş, dinliyorum.</p><div class="sugs">${SUG.map(s=>`<button type="button">${s}</button>`).join('')}</div></div>`;return}
+  log.innerHTML='';hist.forEach(m=>log.appendChild(bubble(m)));log.scrollTop=log.scrollHeight}
+function bubble(m){const d=document.createElement('div');d.className='m '+(m.role==='user'?'u':'a');d.appendChild(document.createTextNode(m.content));
+  if(m.role==='assistant'&&m.content){const b=document.createElement('div');b.className='act';const p=document.createElement('button');p.type='button';p.textContent='Sesli dinle';p.onclick=()=>speak(m.content);b.appendChild(p);d.appendChild(b)}
+  return d}
+log.addEventListener('click',e=>{const b=e.target.closest('.sugs button');if(b)ask(b.textContent)});
+// ---------- brain: Ollama ----------
+async function checkBrain(){try{const r=await fetch(OLLAMA+'/api/tags',{signal:AbortSignal.timeout(3000)});const j=await r.json();
+    const names=(j.models||[]).map(m=>m.name);brain={ok:true,names,has:names.some(n=>n===st.model||n===st.model+':latest')}}
+  catch(e){brain={ok:false}}notes()}
+async function ask(text){
+  text=(text||'').trim();if(!text||state==='thinking')return;
+  stopVoice();$('q').value='';fit();
+  hist.push({role:'user',content:text});render();
+  const m={role:'assistant',content:''};hist.push(m);const el=bubble(m);log.appendChild(el);log.scrollTop=log.scrollHeight;
+  setState('thinking');ctrl=new AbortController();
+  try{
+    const msgs=[{role:'system',content:SYS},...hist.slice(-21,-1).map(x=>({role:x.role,content:x.content}))];
+    const r=await fetch(OLLAMA+'/api/chat',{method:'POST',signal:ctrl.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({model:st.model,messages:msgs,stream:true})});
+    if(!r.ok){const t=await r.text();throw new Error(/not found/i.test(t)?'model':'http')}
+    const rd=r.body.getReader(),dec=new TextDecoder();let buf='',out='';
+    for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
+      while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line)continue;
+        const j=JSON.parse(line);if(j.message&&j.message.content){out+=j.message.content;el.firstChild.textContent=out;log.scrollTop=log.scrollHeight}}}
+    m.content=out.trim()||'…'}
+  catch(e){m.content=e&&e.name==='AbortError'?(el.firstChild.textContent||'(durduruldu)')
+    :e&&e.message==='model'?`"${st.model}" modeli bilgisayarında yok. Komut satırında "ollama pull ${st.model}" çalıştır.`
+    :'Düşünme programına (Ollama) bağlanamadım. Bilgisayarında açık mı? Yardım için sağ üstteki ? simgesine bak.';
+    if(!(e&&e.name==='AbortError'))checkBrain()}
+  ctrl=null;render();save();if(st.auto&&m.content)speak(m.content);else setState('idle')}
+// ---------- voice ----------
+async function vcall(path,body){const r=await fetch(VOICE+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{signal:AbortSignal.timeout(2500)});return r.json()}
+async function checkLocal(){try{local=await vcall('/status')}catch(e){local=null}notes()}
+const trVoice=()=>speechSynthesis.getVoices().find(v=>/^tr/i.test(v.lang));
+async function speak(t){const id=++sayId;
+  if(st.voice==='mine'&&local&&!local.error){setState('speaking');
+    try{const r=await vcall('/speak',{text:t});if(r.ok===false)throw 0;const t0=Date.now();
+      while(id===sayId&&state==='speaking'&&Date.now()-t0<300000){await new Promise(r=>setTimeout(r,600));
+        const s=await vcall('/status');local=s;if(!s.speaking&&!s.loading)break}
+      if(id===sayId&&state==='speaking')setState('idle');return}
+    catch(e){local=null;notes();if(id!==sayId)return}}
+  if(!('speechSynthesis' in window)){setState('idle');return}
+  setState('speaking');const u=new SpeechSynthesisUtterance(t.slice(0,3000));u.lang='tr-TR';u.rate=st.rate;const v=trVoice();if(v)u.voice=v;
+  u.onend=u.onerror=()=>{if(id===sayId&&state==='speaking')setState('idle')};speechSynthesis.cancel();speechSynthesis.speak(u)}
+function stopVoice(){sayId++;if('speechSynthesis' in window)speechSynthesis.cancel();if(local)vcall('/stop',{}).catch(()=>{})}
+// ---------- input ----------
+const q=$('q');function fit(){q.style.height='auto';q.style.height=Math.min(q.scrollHeight,140)+'px'}
+q.addEventListener('input',fit);
+q.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();ask(q.value)}});
+$('f').addEventListener('submit',e=>{e.preventDefault();ask(q.value)});
+$('stop').onclick=()=>{if(ctrl)ctrl.abort();stopVoice();setState('idle')};
+// ---------- mic: browser speech recognition ----------
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SR){$('mic').hidden=false}
+function listen(){if(!SR)return;if(state==='listening'){rec&&rec.stop();return}
+  stopVoice();if(ctrl)return;heard='';rec=new SR();rec.lang='tr-TR';rec.interimResults=true;rec.continuous=false;
+  rec.onstart=()=>setState('listening');
+  rec.onresult=e=>{let fin='',tmp='';for(const r of e.results)(r.isFinal?(fin+=r[0].transcript):(tmp+=r[0].transcript));heard=fin;q.value=(fin+' '+tmp).trim();fit()};
+  rec.onerror=e=>{if(e.error==='not-allowed'){$('mic').hidden=true}};
+  rec.onend=()=>{if(state!=='listening')return;setState('idle');const t=(heard||q.value).trim();heard='';if(t)ask(t)};
+  try{rec.start()}catch(e){setState('idle')}}
+$('mic').onclick=listen;cv.onclick=listen;
+// ---------- settings & help ----------
+const dlg=$('dlg');
+$('setB').onclick=()=>{checkLocal();checkBrain();$('voice').value=st.voice;$('rate').value=st.rate;$('rateO').textContent=(+st.rate).toFixed(2);$('auto').checked=st.auto;$('model').value=st.model;dlg.showModal()};
+$('close').onclick=()=>dlg.close();
+$('helpB').onclick=()=>{checkLocal();checkBrain();$('help').showModal()};$('helpX').onclick=()=>$('help').close();
+$('voice').onchange=e=>{st.voice=e.target.value;save();speak('Merhaba, ben AIficant. Sesim böyle.')};
+$('rate').oninput=e=>{st.rate=+e.target.value;$('rateO').textContent=st.rate.toFixed(2);save()};
+$('auto').onchange=e=>{st.auto=e.target.checked;save()};
+$('model').onchange=e=>{st.model=e.target.value.trim()||'gemma3:4b';save();checkBrain()};
+$('clr').onclick=()=>{hist=[];render();save();dlg.close()};
+function notes(){
+  $('myvoice').textContent=!local?'Ses programı açık değil. baslat.bat ile aç (ya da Claude uygulaması açıkken otomatik açılır). Şimdilik tarayıcı sesi kullanılıyor.'
+    :local.error?'Ses programında hata: '+local.error:local.loading?'Ses programı sesini yüklüyor (1-2 dakika)…':'Ses programı hazır'+(local.sample?' · örnek: '+local.sample:'')+'.';
+  $('brainN').textContent=!brain?'':!brain.ok?'Ollama açık değil ya da bu siteye izin verilmedi.':brain.has?'Ollama hazır.':`Ollama açık ama "${st.model}" modeli yok: ollama pull ${st.model}`;
+  $('helpN').textContent=`Durum: düşünme ${brain&&brain.ok?(brain.has?'hazır':'model eksik'):'bağlı değil'}, ses programı ${local?(local.ready?'hazır':'yükleniyor'):'açık değil'}.`}
+function save(){try{localStorage.setItem('aificant',JSON.stringify({st,hist:hist.slice(-40)}))}catch(e){}}
+let s0=null;try{s0=JSON.parse(localStorage.getItem('aificant'))}catch(e){}
+if(s0){Object.assign(st,s0.st||{});if(Array.isArray(s0.hist))hist=s0.hist.filter(m=>m&&m.content)}
+render();setState('idle');checkLocal();checkBrain().then(()=>{if(brain&&!brain.ok&&!hist.length)$('help').showModal()});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+﻿AIficant - kurulum (Windows)
+
+AIficant tamamen senin bilgisayarında ve ücretsiz çalışır:
+  - Düşünme: Ollama (ücretsiz yapay zeka modeli, gemma3:4b)
+  - Ses: bu klasördeki ses programı (senin kaydından öğrenilen sesin)
+  - Dinleme: Chrome / Edge'in kendi konuşma tanıması
+
+1) SES KAYDI
+   - 15-30 saniye, sessiz bir odada, doğal konuşarak kendi sesini kaydet.
+   - Okuyabileceğin metin:
+     "Merhaba, ben AIficant. Bugün hava çok güzel, değil mi? Sabah erkenden kalktım,
+     bir fincan çay içtim ve pencereden dışarıyı izledim. Çocuklar parkta top
+     oynuyordu, kuşlar ağaçlarda şarkı söylüyordu. Şimdi sana yardım etmeye hazırım.
+     Bir sorun mu var? Hiç merak etme, birlikte çözeriz. Haydi başlayalım!"
+   - Kayıt dosyasını (m4a, mp3, wav...) bu klasördeki "ses" klasörüne koy.
+     (Sana özel gönderilen paketde kaydın zaten içinde.)
+
+2) KURULUM
+   - kur.bat dosyasına çift tıkla.
+   - "Windows bilgisayarınızı korudu" uyarısı çıkarsa: "Ek bilgi" > "Yine de çalıştır".
+   - İndirilenler: Python ve paketler (~1 GB), ses modeli (~1.9 GB), Ollama ve düşünme modeli (~3.3 GB).
+   - Ses modeli kurulumunda senin sesinle bir deneme cümlesi duyarsın.
+
+3) KULLANIM
+   - Masaüstündeki "AIficant ses programı" dosyasına çift tıkla; pencere açık kalsın.
+   - AIficant sayfasını Chrome ya da Edge'de aç (adres izinli_adresler.txt içinde).
+   - Tarayıcı "yerel ağdaki cihazlara erişim" izni sorarsa "İzin ver" de.
+   - Adres çubuğundaki "Uygulamayı yükle" simgesiyle AIficant'ı uygulama olarak kurabilirsin.
+
+NOTLAR
+   - Ekran kartı olmadan her cümlenin hazırlanması birkaç saniye sürer; cevaplar cümle cümle okunur.
+   - Mikrofon için tarayıcının konuşma tanıması kullanılır: Chrome'da sesin Google'ın sunucularında yazıya çevrilir.
+   - Ses kaydını kimseyle paylaşma ve herkese açık bir yere yükleme: sesin klonlanabilir.
+   - Ses modeli (XTTS v2) "Coqui Public Model License" ile gelir: kişisel, ticari olmayan kullanım içindir.
+   - Kaldırmak için: %LOCALAPPDATA%\AIficantSes klasörünü sil, Ollama'yı Ayarlar > Uygulamalar'dan kaldır.

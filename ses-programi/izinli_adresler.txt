@@ -1,0 +1,2 @@
+# AIficant sayfasinin adresi: sadece bu siteler Ollama ve ses programina baglanabilir.
+https://tkop0098.github.io

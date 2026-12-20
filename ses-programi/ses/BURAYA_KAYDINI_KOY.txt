@@ -1,0 +1,1 @@
+Ses kaydini (m4a, mp3, wav...) bu klasore koy. Bu klasordeki ses dosyalari GitHub a yuklenmez.
